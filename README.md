@@ -42,5 +42,5 @@ The revised script has not been executed against an AD domain. It is not product
 
 Additional independent labs, documented separately from this repository's original project:
 
-- [Splunk — Active Directory Audit and Windows Monitoring](docs/academic-case-studies/splunk-active-directory-monitoring.md)
+- [Splunk — Active Directory Audit and Windows Monitoring](https://github.com/samy1231353235/splunk-active-directory-monitoring)
 - [SQL Server — AD-based access management](docs/academic-case-studies/sql-server-access-management/README.md)
