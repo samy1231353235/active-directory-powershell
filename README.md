@@ -37,3 +37,9 @@ The December 2026 portfolio revision replaces predictable passwords with cryptog
 Keep reports local: they may contain personal data. The original CSV is not distributed. The old password formula may remain in history; never reuse credentials derived from it.
 
 The revised script has not been executed against an AD domain. It is not production-grade provisioning. Portfolio documentation and safety revisions prepared with AI assistance.
+
+## Related academic case studies
+
+Additional independent labs, documented separately from this repository's original project:
+
+- [Splunk — Active Directory Audit and Windows Monitoring](docs/academic-case-studies/splunk-active-directory-monitoring.md)
