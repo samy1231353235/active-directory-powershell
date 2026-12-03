@@ -1,0 +1,29 @@
+name: Portfolio validation
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check links, syntax and known secret patterns in reachable history
+        run: python3 scripts/portfolio_checks.py --history
+      - name: Parse PowerShell and exercise synthetic CSV preview only
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Get-ChildItem -Filter *.ps1 | ForEach-Object {
+            $tokens = $null; $errors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$tokens, [ref]$errors)
+            if ($errors.Count) { throw "PowerShell parser failure: $($_.Name)" }
+          }
+          ./creationTP1-merrouchi.ps1 -CsvPath ./examples/enseignants.example.csv
