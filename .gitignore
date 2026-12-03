@@ -1,0 +1,6 @@
+enseignantsTP.csv
+rapport*.txt
+*.log
+.env
+*.pfx
+*.key

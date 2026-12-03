@@ -1,30 +1,39 @@
-# Active Directory Administration — PowerShell
+# Active Directory Automation — PowerShell
 
-PowerShell automation for Active Directory administration. School project (Collège de Maisonneuve, DEC in IT Infrastructure and Network Security).
+Academic lab · Collège de Maisonneuve · 2026
 
-## What it does
+Automates account provisioning, organizational units, security-group membership, account expiration and coordinator reporting.
 
-- Creates 202 user accounts in 17 organizational units from a CSV file
-- Creates security groups and assigns users to them
-- Generates a report for the 19 coordinators
+## Historical lab results
+- 202 accounts across 17 organizational units.
+- 19 coordinators reported.
+- Department groups and account expiration checks.
 
-## Files
+These figures describe the original academic exercise, not a fresh execution of the revised script.
 
-- `creationTP1-merrouchi.ps1` — creates users, groups and OUs from the CSV
-- `rapportTP1-merrouchi.ps1` — generates the coordinators report
-
-## Usage
-
-Prerequisites: Windows Server 2022, domain `test.local`, ActiveDirectory module, administrator rights.
-
-```powershell
-.\creationTP1-merrouchi.ps1
-.\rapportTP1-merrouchi.ps1
+## Workflow
+```mermaid
+flowchart LR
+ A[CSV input] --> B[Validate records] --> C[Create OUs and groups] --> D[Provision accounts] --> E[Assign memberships and expiration] --> F[Verify and report]
 ```
 
-Edit the CSV path, the domain name and the root OU at the top of the script before running it.
+## Files
+- `creationTP1-merrouchi.ps1`: provisioning and verification.
+- `rapportTP1-merrouchi.ps1`: coordinator report.
+- `examples/enseignants.example.csv`: synthetic sample only.
 
-## Notes
+## Safe lab usage
+Requires Windows Server, ActiveDirectory PowerShell module and delegated permissions in an isolated `test.local` domain. The report uses C:\temp; create that directory if needed.
 
-- The source CSV (`enseignantsTP.csv`) is **not** included: it contains real personal data. The script expects a CSV with the columns used in the lab (first name, last name, employee number, department, phone extension, birth year/month).
-- Passwords are generated from a documented lab pattern and users must change their password at first logon (`ChangePasswordAtLogon`). This is a school lab pattern, not a production password policy.
+```powershell
+# Validate the synthetic input without modifying AD:
+.\creationTP1-merrouchi.ps1 -CsvPath .\examples\enseignants.example.csv
+# Only in an authorized isolated lab:
+.\creationTP1-merrouchi.ps1 -CsvPath .\examples\enseignants.example.csv -Apply
+```
+
+The December 2026 portfolio revision replaces predictable passwords with cryptographically generated passwords. New accounts remain disabled until an administrator sets a unique temporary password and enables them through an approved process. No passwords are printed or saved. Existing account memberships and expiry dates may change when Apply is supplied; use a clean lab and review inputs.
+
+Keep reports local: they may contain personal data. The original CSV is not distributed. The old password formula may remain in history; never reuse credentials derived from it.
+
+The revised script has not been executed against an AD domain. It is not production-grade provisioning. Portfolio documentation and safety revisions prepared with AI assistance.

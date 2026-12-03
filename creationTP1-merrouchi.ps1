@@ -9,7 +9,37 @@
 #-----------------------------------------------------------------
 # LIRE LE FICHIER
 
-$enseignants = Import-Csv .\enseignantsTP.csv -Delimiter ";"
+[CmdletBinding()]
+param(
+    [string]$CsvPath = (Join-Path $PSScriptRoot 'enseignantsTP.csv'),
+    [switch]$Apply
+)
+$ErrorActionPreference = 'Stop'
+$enseignants = Import-Csv -LiteralPath $CsvPath -Delimiter ';'
+if (-not $enseignants) { throw 'CSV empty.' }
+$required = @('nom','prenom','Dept','numEmp','ExtensionTel','coordinateur','DateExpirCompte')
+foreach ($column in $required) {
+    if ($enseignants[0].PSObject.Properties.Name -notcontains $column) { throw "Missing CSV column: $column" }
+}
+foreach ($row in $enseignants) {
+    if ($row.nom -notmatch '^[A-Za-z0-9-]+$' -or $row.prenom -notmatch '^[A-Za-z0-9-]+$' -or $row.Dept -notmatch '^[A-Za-z0-9-]+$') { throw 'Use simple ASCII names and department identifiers in this lab.' }
+    if ("$($row.nom).$($row.prenom)".Length -gt 20) { throw 'Account name exceeds 20 characters.' }
+    if ($row.DateExpirCompte) { [void][datetime]::ParseExact($row.DateExpirCompte, 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture) }
+}
+$duplicates = $enseignants | Group-Object { "$($_.nom).$($_.prenom)" } | Where-Object Count -gt 1
+if ($duplicates) { throw 'Duplicate account names in CSV.' }
+if (-not $Apply) {
+    Write-Host "Preview only: $($enseignants.Count) CSV records; no AD changes."
+    return
+}
+Import-Module ActiveDirectory
+if ((Get-ADDomain).DNSRoot -ne 'test.local') { throw 'This lab script is restricted to test.local.' }
+function New-LabAccountPassword {
+    $bytes = New-Object byte[] 24
+    $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+    try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
+    ConvertTo-SecureString (([Convert]::ToBase64String($bytes)) + 'aA1!') -AsPlainText -Force
+}
 
 
 #-----------------------------------------------------------------
@@ -68,22 +98,12 @@ foreach ($enseignant in $enseignants) {
     $nomAffiche = "$($enseignant.prenom) $($enseignant.nom)"
 
     if ($enseignant.coordinateur -eq "oui") {
-        $description = "coordinateur - College de Maisonneuve"
+        $description = "coordinateur - lab"
     }
     else {
-        $description = "enseignant - College de Maisonneuve"
+        $description = "enseignant - lab"
     }
 
-    $premiereLettreNom = $enseignant.nom.Substring(0,1).ToUpper()
-    $premiereLettrePrenom = $enseignant.prenom.Substring(0,1).ToLower()
-
-    $annee = $enseignant.dateNaissance.Substring(0,4)
-
-    $mois = $enseignant.dateNaissance.Substring(5,2)
-
-    $motDePasse = "$premiereLettreNom$premiereLettrePrenom$annee$mois"
-
-    $motDePasseSecurise = ConvertTo-SecureString $motDePasse -AsPlainText -Force
 
     $cheminOU = "OU=$($enseignant.Dept),DC=test,DC=local"
 
@@ -91,7 +111,9 @@ foreach ($enseignant in $enseignants) {
 
     if (-not $utilisateur) {
 
-        New-ADUser -Name $nomCompte -SamAccountName $nomCompte -UserPrincipalName $nomConnexion -GivenName $enseignant.prenom -Surname $enseignant.nom -DisplayName $nomAffiche -Description $description -EmployeeNumber $enseignant.numEmp -Department $enseignant.Dept -OfficePhone $enseignant.ExtensionTel -Path $cheminOU -AccountPassword $motDePasseSecurise -Enabled $true -ChangePasswordAtLogon $true
+        # Set a unique temporary password via an approved channel before enabling.
+        $motDePasseSecurise = New-LabAccountPassword
+        New-ADUser -Name $nomCompte -SamAccountName $nomCompte -UserPrincipalName $nomConnexion -GivenName $enseignant.prenom -Surname $enseignant.nom -DisplayName $nomAffiche -Description $description -EmployeeNumber $enseignant.numEmp -Department $enseignant.Dept -OfficePhone $enseignant.ExtensionTel -Path $cheminOU -AccountPassword $motDePasseSecurise -Enabled $false -ChangePasswordAtLogon $true
     }
 
     if ($enseignant.DateExpirCompte -ne "") {
