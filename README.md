@@ -44,3 +44,7 @@ Additional independent labs, documented separately from this repository's origin
 
 - [Splunk — Active Directory Audit and Windows Monitoring](https://github.com/samy1231353235/splunk-active-directory-monitoring)
 - [SQL Server — AD-based access management](docs/academic-case-studies/sql-server-access-management/README.md)
+
+## Validation
+
+The PowerShell parser and the synthetic CSV preview can be run offline without an Active Directory connection. The historical SQL results still require revalidation under the actual test principals. See [security notes](SECURITY.md).
